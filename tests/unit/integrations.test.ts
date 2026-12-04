@@ -152,11 +152,11 @@ describe('Gmail extraction', () => {
     expect(digest[0]!.dueDate).toBe('2026-11-20');
   });
 
-  it('accepts HTML-only mail without keeping HTML in the output', () => {
-    const item = message({ bodyText: '<html><body><b>Submit</b> report by 2026-11-19</body></html>' });
+  it('extracts from metadata only and never carries a raw body', () => {
+    const item = message({ snippet: 'Submit report by 2026-11-19' });
     const digest = extractGmailDigest([item], { now });
     expect(digest[0]!.dueDate).toBe('2026-11-19');
-    expect(JSON.stringify(digest)).not.toContain('<b>');
+    expect(item).not.toHaveProperty('bodyText');
   });
 
   it('respects sender filters and never includes a body in the AI payload', () => {
@@ -166,6 +166,8 @@ describe('Gmail extraction', () => {
     });
     expect(filtered).toHaveLength(0);
 
+    // Legacy cached mail could still carry `bodyText`; mapping drops it before
+    // the payload is built.
     const payload = buildAiPayload([message({ bodyText: 'SECRET BODY' })]);
     expect(JSON.stringify(payload)).not.toContain('SECRET BODY');
     expect(payload[0]).toHaveProperty('subject');

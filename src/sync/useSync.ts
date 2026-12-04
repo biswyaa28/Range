@@ -10,6 +10,7 @@ export interface UseSyncResult {
   signOut: () => Promise<void>;
   syncNow: () => Promise<void>;
   deleteCloudData: (onProgress?: (progress: DeleteProgress) => void) => Promise<void>;
+  clearLocalSyncState: () => Promise<void>;
 }
 
 /** Subscribes a component to the sync engine status and actions. */
@@ -27,5 +28,6 @@ export function useSync(engine: SyncEngine = syncEngine): UseSyncResult {
     signOut: () => engine.signOut(),
     syncNow: () => engine.syncNow(),
     deleteCloudData: (onProgress) => engine.deleteCloudData(onProgress),
+    clearLocalSyncState: () => engine.clearLocalSyncState(),
   };
 }

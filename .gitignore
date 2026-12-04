@@ -42,6 +42,11 @@ src-tauri/target/
 test-results/
 playwright-report/
 blob-report/
+.playwright-mcp/
+
+# Local tool caches and logs
+.freebuff/
+firestore-debug.log
 
 # Android release signing
 android/keystore.properties

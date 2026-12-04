@@ -102,7 +102,6 @@ export interface GmailMessage {
   subject: string;
   snippet: string;
   receivedAt: string;
-  bodyText?: string;
 }
 
 export type InboxKind = 'deadline' | 'exam' | 'assignment' | 'task' | 'announcement';
@@ -453,7 +452,6 @@ export interface GmailRawMessage {
   snippet?: string;
   internalDate?: string;
   payload?: { headers?: unknown };
-  bodyText?: string;
 }
 
 export function mapGmailMessage(raw: GmailRawMessage): GmailMessage | null {
@@ -477,7 +475,6 @@ export function mapGmailMessage(raw: GmailRawMessage): GmailMessage | null {
     subject,
     snippet: String(raw.snippet ?? '').replace(/\s+/g, ' ').trim(),
     receivedAt,
-    ...(raw.bodyText ? { bodyText: raw.bodyText.slice(0, 20_000) } : {}),
   };
 }
 
@@ -650,8 +647,7 @@ export function extractGmailDigest(
   for (const message of messages) {
     if (!senderMatches(message, senders)) continue;
     const forwardedInfo = stripForwarded(message.subject);
-    const body = message.bodyText ? message.bodyText.replace(/<[^>]*>/g, ' ') : '';
-    const content = `${message.subject} ${message.snippet} ${body}`.replace(/\s+/g, ' ').trim();
+    const content = `${message.subject} ${message.snippet}`.replace(/\s+/g, ' ').trim();
     if (
       !EXAM_WORDS.test(content) &&
       !ASSIGNMENT_WORDS.test(content) &&

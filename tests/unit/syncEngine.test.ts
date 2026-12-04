@@ -71,6 +71,7 @@ class MockAdapter implements SyncAdapter {
   pullGate: Promise<void> | null = null;
   pushGate: Promise<void> | null = null;
   pullOptions: Array<SyncPullOptions | undefined> = [];
+  cacheClears = 0;
 
   private listeners = new Set<(account: SyncAccount | null) => void>();
 
@@ -108,6 +109,10 @@ class MockAdapter implements SyncAdapter {
     if (this.pushGate) await this.pushGate;
     if (this.pushError) throw this.pushError;
     this.pushes.push(JSON.parse(JSON.stringify(changes)) as SyncPush);
+  }
+
+  async clearLocalCache(): Promise<void> {
+    this.cacheClears += 1;
   }
 }
 
@@ -332,6 +337,30 @@ describe('SyncEngine with a mocked adapter', () => {
     });
     await engine.syncNow();
     expect(adapter.pullCount).toBe(1);
+    engine.dispose();
+  });
+
+  it('clears sync bookkeeping and the local cache so cloud records re-pull', async () => {
+    const { adapter, engine, accountStorage, signIn } = setup();
+    await signIn();
+    const syncState = new SyncStateStore(accountStorage);
+    syncState.writeLedger({ 'tasks/task-1': '2026-04-13T10:00:00.000Z' });
+    syncState.writeCheckpoint({
+      schema: SYNC_CURSOR_SCHEMA,
+      accountUid: ACCOUNT.uid,
+      collection: 'tasks',
+      updatedAt: '2026-04-13T10:00:00.000Z',
+      id: 'task-1',
+    });
+    expect(syncState.readCursor(SYNC_CURSOR_SCHEMA)).not.toBeNull();
+
+    await engine.clearLocalSyncState();
+
+    expect(syncState.readCursor(SYNC_CURSOR_SCHEMA)).toBeNull();
+    expect(syncState.readLedger()).toEqual({});
+    expect(syncState.readCheckpoint(SYNC_CURSOR_SCHEMA, ACCOUNT.uid)).toBeNull();
+    expect(adapter.cacheClears).toBe(1);
+    expect(engine.getState().lastSyncedAt).toBeNull();
     engine.dispose();
   });
 

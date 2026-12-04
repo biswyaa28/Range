@@ -5,7 +5,8 @@ import { defaultState } from '@/domain/types';
 import { defaultSettings } from '@/domain/settings';
 import { hexToRGB, resolveAccent } from '@/domain/color';
 import { todayISO } from '@/domain/dates';
-import { aiKeyStore, settingsStore, store } from '@/store';
+import { aiKeyStore, chatStore, settingsStore, store } from '@/store';
+import { SYNC_CURSOR_KEY, SYNC_PULL_CHECKPOINT_KEY, SYNC_PUSH_LEDGER_KEY } from '@/store/syncState';
 import { fileSaver } from '@/platform';
 import { ToastProvider } from '@/ui/Toast';
 import { SettingsView } from '@/features/settings/SettingsView';
@@ -25,6 +26,11 @@ vi.mock('@/sync/useSync', () => ({
     signIn: vi.fn(),
     signOut: vi.fn(),
     syncNow: vi.fn(),
+    clearLocalSyncState: async () => {
+      window.localStorage.removeItem('personalOS_sync_cursor_v1');
+      window.localStorage.removeItem('personalOS_sync_pull_checkpoint_v1');
+      window.localStorage.removeItem('personalOS_sync_ledger_v1');
+    },
   }),
 }));
 
@@ -57,7 +63,11 @@ describe('SettingsView', () => {
   beforeEach(async () => {
     store.importAll(defaultState());
     settingsStore.reset();
+    chatStore.clear();
     await aiKeyStore.clear();
+    window.localStorage.removeItem(SYNC_CURSOR_KEY);
+    window.localStorage.removeItem(SYNC_PULL_CHECKPOINT_KEY);
+    window.localStorage.removeItem(SYNC_PUSH_LEDGER_KEY);
   });
 
   afterEach(() => {
@@ -301,6 +311,36 @@ describe('SettingsView', () => {
     expect(state.profile.onboarded).toBe(false);
     expect(typeof state.clearedAt).toBe('string');
     expect((state.clearedAt ?? '').length).toBeGreaterThan(0);
+  });
+
+  it('clears settings, AI chat, the AI key and sync bookkeeping', async () => {
+    settingsStore.update((draft) => {
+      draft.theme = 'dark';
+    });
+    chatStore.add('user', 'Private chat message');
+    await aiKeyStore.setKey('sk-live-secret');
+    window.localStorage.setItem(SYNC_CURSOR_KEY, '{"lastPullAt":"2026-04-13"}');
+    window.localStorage.setItem(SYNC_PUSH_LEDGER_KEY, '{"tasks/task-1":"2026-04-13"}');
+    window.localStorage.setItem(
+      SYNC_PULL_CHECKPOINT_KEY,
+      '{"schema":1,"accountUid":"u1","collection":"tasks","updatedAt":"2026-04-13","id":"t1"}',
+    );
+    renderSettings();
+
+    fireEvent.click(document.querySelector('[data-action="clear-data"]') as HTMLElement);
+    fireEvent.change(screen.getByLabelText(/Type clear to confirm/), {
+      target: { value: 'clear' },
+    });
+    fireEvent.click(document.querySelector('[data-action="clear-confirm"]') as HTMLElement);
+
+    await waitFor(() => {
+      expect(settingsStore.get().theme).toBe(defaultSettings().theme);
+      expect(chatStore.get().messages).toHaveLength(0);
+      expect(aiKeyStore.hasKey()).toBe(false);
+      expect(window.localStorage.getItem(SYNC_CURSOR_KEY)).toBeNull();
+      expect(window.localStorage.getItem(SYNC_PUSH_LEDGER_KEY)).toBeNull();
+      expect(window.localStorage.getItem(SYNC_PULL_CHECKPOINT_KEY)).toBeNull();
+    });
   });
 
   it('filters the grouped list by search and reopens every section', () => {

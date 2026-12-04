@@ -38,6 +38,15 @@ Signing, you cannot update the app under the same listing.
 Never commit either source. The `storeFile` path may be absolute or relative to
 `android/`.
 
+## CI
+
+The Release workflow (`.github/workflows/release.yml`) reads the four
+`ANDROID_KEYSTORE_*` secrets above. It also decodes the
+`GOOGLE_SERVICES_JSON_BASE64` secret (base64 of `google-services.json`) to
+`android/app/google-services.json` before Gradle runs and deletes the file
+afterward. When that secret is absent, the build still succeeds but Google
+sign-in is unavailable in the release APK/AAB.
+
 ## Play Console
 
 - **Play App Signing:** opt in. Upload the AAB from `android:release`; Google

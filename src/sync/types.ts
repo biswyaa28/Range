@@ -138,4 +138,9 @@ export interface SyncAdapter {
    * (record collections and `state/*`). Optional: local-only adapters omit it.
    */
   deleteAllData?(account: SyncAccount, options?: SyncDeleteOptions): Promise<void>;
+  /**
+   * Drops the adapter's on-device cache. Optional: local-only adapters have
+   * nothing to clear. Failures are best effort.
+   */
+  clearLocalCache?(): Promise<void>;
 }

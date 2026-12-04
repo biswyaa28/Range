@@ -8,6 +8,7 @@ import { friendlyAuthError } from '@/platform/googleAuth';
 import type { StorageAdapter } from '@/platform/types';
 import type { PersonalStore } from '@/store/store';
 import type { SettingsStore } from '@/store/settingsStore';
+import { aiKeyStore } from '@/store/aiKeyStore';
 import { hasPendingPreferences, mergePreferences, redactPreferences } from './preferences';
 import type { PushLedger } from '@/store/syncState';
 import { SyncStateStore, pushLedgerKey } from '@/store/syncState';
@@ -272,6 +273,26 @@ export class SyncEngine {
         error: isOfflineError(error) ? null : message,
       });
     }
+  }
+
+  /**
+   * Forgets the pull cursor, interrupted-pull checkpoint, push ledger and the
+   * on-device Firestore cache. Used by “Clear data on this device” so a
+   * signed-in account really re-pulls its cloud copy on the next sync.
+   */
+  async clearLocalSyncState(): Promise<void> {
+    this.syncState.clearAll();
+    this.fullPull = true;
+    try {
+      await this.adapter?.clearLocalCache?.();
+    } catch {
+      // Cache clearing is an optimisation; the cursor reset still forces a pull.
+    }
+    this.setState({
+      lastSyncedAt: null,
+      unsyncable: [],
+      pending: this.computePending(),
+    });
   }
 
   syncNow(): Promise<void> {
@@ -557,6 +578,12 @@ export class SyncEngine {
       });
     });
     this.setState({ unsyncable: [] });
+    try {
+      await aiKeyStore.clear();
+    } catch {
+      // The key store clears its in-memory copy even if secure storage fails.
+    }
+    await this.clearLocalSyncState();
     await this.signOut();
   }
 

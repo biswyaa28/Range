@@ -116,14 +116,30 @@ updates Cargo, Tauri and Android, and `npm run version:check` guards CI.
 
 1. Bump the version and update `CHANGELOG.md`.
 2. `npm run check && npm run test:rules && (cd src-tauri && cargo check)`.
-3. `git tag v1.0.0 && git push origin master --tags` (after adding a remote).
-4. The Release workflow builds Android and macOS artifacts and attaches them
-   to the GitHub Release. Set `ANDROID_KEYSTORE_*` and
-   `TAURI_SIGNING_PRIVATE_KEY*` secrets for signed output; Apple notarization
-   additionally needs the `APPLE_*` secrets.
+3. Add the release secrets in GitHub → Settings → Secrets and variables → Actions:
+
+   | Secret | Needed by | Purpose |
+   | --- | --- | --- |
+   | `VITE_FIREBASE_API_KEY` | Android, macOS | Firebase web API key baked into the build |
+   | `VITE_FIREBASE_AUTH_DOMAIN` | Android, macOS | Firebase Auth domain |
+   | `VITE_FIREBASE_PROJECT_ID` | Android, macOS | Firestore project id |
+   | `VITE_FIREBASE_STORAGE_BUCKET` | Android, macOS | Accepted for compatibility with the `.env` keys |
+   | `VITE_FIREBASE_MESSAGING_SENDER_ID` | Android, macOS | Accepted for compatibility with the `.env` keys |
+   | `VITE_FIREBASE_APP_ID` | Android, macOS | Firebase web app id |
+   | `GOOGLE_DESKTOP_CLIENT_ID` | macOS | Desktop OAuth client id for Google sign-in |
+   | `GOOGLE_DESKTOP_CLIENT_SECRET` | macOS | Desktop OAuth secret, read by `build.rs` |
+   | `GOOGLE_SERVICES_JSON_BASE64` | Android | Base64 of `google-services.json`; omit to ship without Google sign-in |
+   | `ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | Android | Release signing |
+   | `TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` | macOS | Updater signature; without the key the build is unsigned |
+   | `APPLE_ID`, `APPLE_TEAM_ID`, `APPLE_PASSWORD`, `APPLE_SIGNING_IDENTITY` | macOS | Notarization and code signing |
+
+   Missing Firebase keys leave sync disabled; they do not fail the build.
+4. `git tag v1.0.0 && git push origin master --tags` (after adding a remote).
+5. The Release workflow builds Android and macOS artifacts and attaches them
+   to the GitHub Release.
 
 macOS details: [`docs/MAC_RELEASE.md`](docs/MAC_RELEASE.md). Updater endpoint:
-`https://github.com/biswyaa28/personal-os/releases/latest/download/latest.json`.
+`https://github.com/biswyaa28/Range/releases/latest/download/latest.json`.
 
 ## Privacy
 

@@ -89,21 +89,11 @@ describe('Classroom API client', () => {
 });
 
 describe('Gmail API client', () => {
-  it('lists metadata with the inbox query and never fetches non-action bodies', async () => {
+  it('lists metadata with the inbox query and never fetches message bodies', async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
       if (url.includes('/messages?')) {
         return json({ messages: [{ id: 'm1' }, { id: 'm2' }] });
-      }
-      if (url.includes('format=full')) {
-        const body = btoa('Report due by Friday');
-        return json({
-          id: 'm2',
-          payload: {
-            mimeType: 'text/plain',
-            body: { data: body.replace(/\+/g, '-').replace(/\//g, '_') },
-          },
-        });
       }
       if (url.includes('/messages/m1?')) {
         return json({
@@ -148,6 +138,9 @@ describe('Gmail API client', () => {
     const queryUrl = String(fetchMock.mock.calls[0]![0]);
     expect(queryUrl).toContain('from%3Auniversity.edu');
     expect(snapshot.messages).toHaveLength(2);
-    expect(snapshot.messages[1]!.bodyText).toContain('Report due');
+    expect(snapshot.messages[1]).not.toHaveProperty('bodyText');
+    expect(
+      fetchMock.mock.calls.some(([url]) => String(url).includes('format=full')),
+    ).toBe(false);
   });
 });

@@ -47,6 +47,23 @@ export function pushLedgerKey(collection: string, id: string): string {
 }
 
 /**
+ * Removes the pull cursor, interrupted-pull checkpoint and push ledger. The
+ * next signed-in sync then behaves like a fresh device and re-pulls everything
+ * the account holds. The account id stays so account-switch protection still
+ * knows which account wrote the previous device state.
+ */
+export function clearSyncBookkeeping(storage: StorageAdapter | null): void {
+  if (!storage) return;
+  for (const key of [SYNC_CURSOR_KEY, SYNC_PULL_CHECKPOINT_KEY, SYNC_PUSH_LEDGER_KEY]) {
+    try {
+      storage.removeItem(key);
+    } catch {
+      // Best effort, like every other sync bookkeeping entry.
+    }
+  }
+}
+
+/**
  * Reads and writes the sync bookkeeping. Every value is best-effort: a
  * missing or corrupt entry only costs a full pull or a repeated push.
  */
@@ -110,6 +127,11 @@ export class SyncStateStore {
 
   clearCheckpoint(): void {
     this.remove(SYNC_PULL_CHECKPOINT_KEY);
+  }
+
+  /** Forgets the cursor, checkpoint and ledger so the next sync re-pulls. */
+  clearAll(): void {
+    clearSyncBookkeeping(this.storage);
   }
 
   readDailyReads(today: string): DailyReads {

@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useMediaQuery } from '@/hooks';
 import {
+  aiKeyStore,
   applySettings,
+  chatStore,
   exportBackup,
   liveArray,
   settingsStore,
@@ -14,6 +16,7 @@ import type { NotificationPermissionState } from '@/platform';
 import { notifications, platformName } from '@/platform';
 import { checkForUpdates, type UpdateProgress } from '@/platform/updater';
 import { copyDiagnostics } from '@/lib/crashReport';
+import { fileSaveErrorCopy } from '@/platform/fileSave';
 import { AiKeyField } from './AiKeyField';
 import {
   notificationPermission,
@@ -720,9 +723,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       await exportBackup();
       Haptics.success();
       toast.showToast('Backup file downloaded');
-    } catch {
+    } catch (error) {
       Haptics.error();
-      toast.showToast('Export failed. Try again.');
+      toast.showToast(fileSaveErrorCopy(error, 'Export failed. Try again.'));
     }
   };
 
@@ -832,6 +835,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     store.set((current) => {
       current.clearedAt = defaultClock.nowISO();
     });
+    settingsStore.reset();
+    settingsStore.flush();
+    chatStore.clear();
+    chatStore.flush();
+    await aiKeyStore.clear();
+    await sync.clearLocalSyncState();
     setClearOpen(false);
     setClearText('');
     Haptics.warning();
@@ -2090,9 +2099,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
       <Modal open={clearOpen} onClose={closeClear} title="Clear data on this device">
         <p className="hint">
-          This permanently removes every block, task, note, deadline, day of history and
-          Google integration data from this device only. Cached Gmail and Classroom items,
-          filters, settings and saved tokens are wiped. It cannot be undone.
+          This permanently removes every block, task, note, deadline, day of history, AI chat
+          message and Google integration data from this device only. Cached Gmail and Classroom
+          items, filters, settings, the saved AI key and tokens are wiped. It cannot be undone.
         </p>
         <p className="hint">
           If Google cannot be reached, local Google data and tokens are still removed, and

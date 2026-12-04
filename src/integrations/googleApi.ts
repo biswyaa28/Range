@@ -228,41 +228,6 @@ function gmailQuery(settings: IntegrationSettings): string {
   return parts.join(' ');
 }
 
-function base64UrlText(value: string): string {
-  try {
-    const normalized = value.replace(/-/g, '+').replace(/_/g, '/');
-    const padded = normalized.padEnd(Math.ceil(normalized.length / 4) * 4, '=');
-    return atob(padded);
-  } catch {
-    return '';
-  }
-}
-
-interface GmailPart {
-  mimeType?: string;
-  body?: { data?: string };
-  parts?: GmailPart[];
-}
-
-function bodyText(payload: GmailPart | undefined): string {
-  if (!payload) return '';
-  if (payload.mimeType === 'text/plain' && payload.body?.data) {
-    return base64UrlText(payload.body.data).slice(0, 20_000);
-  }
-  for (const part of payload.parts ?? []) {
-    const text = bodyText(part);
-    if (text) return text;
-  }
-  return '';
-}
-
-function needsBody(message: GmailMessage): boolean {
-  const text = `${message.subject} ${message.snippet}`.toLowerCase();
-  return /\b(due|deadline|submit|assignment|exam|quiz|midterm|viva|assignment|task|action)\b/.test(
-    text,
-  );
-}
-
 export interface GmailApiOptions {
   accessToken: string;
   settings: IntegrationSettings;
@@ -286,7 +251,6 @@ export async function fetchGmailSnapshot({
   );
 
   const messages: GmailMessage[] = [];
-  let bodies = 0;
   for (const ref of refs.slice(0, 100)) {
     const id = String(ref.id ?? '');
     if (!id) continue;
@@ -297,18 +261,12 @@ export async function fetchGmailSnapshot({
       accessToken,
       deps,
     );
-    let message = mapGmailMessage({ ...metadata, id, threadId: metadata.threadId ?? ref.threadId });
+    const message = mapGmailMessage({
+      ...metadata,
+      id,
+      threadId: metadata.threadId ?? ref.threadId,
+    });
     if (!message) continue;
-    if (needsBody(message) && bodies < 20) {
-      bodies += 1;
-      const full = await getJson<GmailRawMessage & { payload?: GmailPart }>(
-        `${API}/gmail/v1/users/me/messages/${encodeURIComponent(id)}?format=full`,
-        accessToken,
-        deps,
-      );
-      const text = bodyText(full.payload);
-      if (text) message = { ...message, bodyText: text };
-    }
     messages.push(message);
   }
 

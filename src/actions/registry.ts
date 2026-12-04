@@ -781,21 +781,27 @@ const deleteBlockAction: ActionDefinition<z.infer<typeof blockIdSchema>, Created
 
 const appendNoteSchema = z.object({ id: z.string().trim().min(1, 'Pick a note.'), body: z.string().min(1).max(20_000) });
 type AppendNoteInput = z.infer<typeof appendNoteSchema>;
+
+function appendableNote(notes: AppState['notes'], id: string): Note {
+  const note = notes.find((entry) => entry.id === id && !entry.deleted);
+  if (!note) throw new ActionError('That note is no longer available.');
+  if (note.private) throw new ActionError('Private notes are not available to AI actions.');
+  return note;
+}
+
 const appendNoteAction: ActionDefinition<AppendNoteInput, { body: string }> = {
   name: 'append_note',
   description: 'Append text to an existing note.',
   risk: 'low',
   schema: appendNoteSchema,
   preview(input, context) {
-    const note = context.getState().notes.find((entry) => entry.id === input.id && !entry.deleted);
-    if (!note) throw new ActionError('That note is no longer available.');
+    const note = appendableNote(context.getState().notes, input.id);
     return { title: 'Append note', summary: `Add text to “${note.title || 'Untitled'}”.`, changes: [{ label: 'Body', before: note.body.slice(-80) || 'Empty', after: input.body.slice(0, 80) }] };
   },
   apply(input, context) {
     let captured = '';
     context.updateState((state) => {
-      const note = state.notes.find((entry) => entry.id === input.id && !entry.deleted);
-      if (!note) throw new ActionError('That note is no longer available.');
+      const note = appendableNote(state.notes, input.id);
       captured = note.body;
       note.body = note.body ? `${note.body}\n${input.body}` : input.body;
       touchRecord(note);

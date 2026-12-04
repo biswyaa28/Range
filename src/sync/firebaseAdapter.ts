@@ -169,6 +169,34 @@ export class FirebaseAdapter implements SyncAdapter {
     }
   }
 
+  /**
+   * Drops the persistent Firestore cache after terminating the active SDK
+   * instance. The clear must target the terminated instance; a fresh one is
+   * rejected with `failed-precondition`. Browsers also reject the clear while
+   * another tab holds the cache, so that failure is swallowed; the cleared sync
+   * cursor still forces a re-pull.
+   */
+  async clearLocalCache(): Promise<void> {
+    try {
+      const { db, fs } = await this.getDb();
+      try {
+        await fs.terminate(db);
+      } catch {
+        // Already terminated, or never started.
+      }
+      try {
+        await fs.clearIndexedDbPersistence(db);
+      } catch {
+        // An active tab or a memory-only cache cannot be cleared here.
+      }
+      // Drop the terminated client so the next sync re-initializes Firestore
+      // instead of throwing a terminated-client error.
+      this.dbContext = null;
+    } catch {
+      // Firebase is unavailable, so there is no cache to clear.
+    }
+  }
+
   async pull(
     account: SyncAccount,
     options: SyncPullOptions = {},

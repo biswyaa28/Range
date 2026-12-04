@@ -8,7 +8,7 @@
 - Updater: `tauri-plugin-updater` with a minisign public key in
   `src-tauri/tauri.conf.json`. Private key lives outside git
   (`.tauri/personal-os.key`, git-ignored). Endpoint:
-  `https://github.com/biswyaa28/personal-os/releases/latest/download/latest.json`
+  `https://github.com/biswyaa28/Range/releases/latest/download/latest.json`
   — a documented constant; change it in the config if the repository moves.
 - Settings → Updates → **Check for updates** appears on macOS only, shows
   download progress, and reports failure without blocking the app.
@@ -26,7 +26,7 @@ Signing updates needs the private key:
 
 ```bash
 export TAURI_SIGNING_PRIVATE_KEY="$(cat .tauri/personal-os.key)"
-export TAURI_SIGNING_PRIVATE_KEY_PASSWORD='personal-os-local'
+export TAURI_SIGNING_PRIVATE_KEY_PASSWORD='<YOUR_UPDATER_KEY_PASSWORD>'
 ```
 
 `bundle.createUpdaterArtifacts` writes `*.app.tar.gz` and `.sig` files; upload

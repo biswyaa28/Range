@@ -16,6 +16,7 @@ import { Icon } from '@/ui/Icon';
 import { useToast } from '@/ui/Toast';
 import { Haptics } from '@/engines/haptics';
 import { fileSaver } from '@/platform';
+import { fileSaveErrorCopy } from '@/platform/fileSave';
 
 export interface ImportTimetableModalProps {
   open: boolean;
@@ -134,8 +135,8 @@ export const ImportTimetableModal: React.FC<ImportTimetableModalProps> = ({ open
         new Blob([TT_EXAMPLE + '\n'], { type: 'text/csv;charset=utf-8' }),
         'timetable-template.csv',
       );
-    } catch {
-      toast.showToast('Could not download the template');
+    } catch (error) {
+      toast.showToast(fileSaveErrorCopy(error, 'Could not download the template'));
     }
   };
 

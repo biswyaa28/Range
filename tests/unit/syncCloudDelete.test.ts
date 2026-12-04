@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { FixedClock } from '@/domain/dates';
 import { PersonalStore } from '@/store/store';
 import { SettingsStore } from '@/store/settingsStore';
+import { aiKeyStore } from '@/store/aiKeyStore';
 import { SyncEngine } from '@/sync/engine';
 import type {
   DeleteProgress,
@@ -38,6 +39,7 @@ class DeleteAdapter implements SyncAdapter {
   readonly kind = 'mock';
   deletedAccount: SyncAccount | null = null;
   signOuts = 0;
+  cacheClears = 0;
   progress: DeleteProgress[] = [];
   failure: Error | null = null;
 
@@ -66,6 +68,10 @@ class DeleteAdapter implements SyncAdapter {
   }
 
   async push(_account: SyncAccount, _changes: SyncPush): Promise<void> {}
+
+  async clearLocalCache(): Promise<void> {
+    this.cacheClears += 1;
+  }
 
   async deleteAllData(
     account: SyncAccount,
@@ -112,6 +118,8 @@ describe('syncEngine.deleteCloudData', () => {
   it('deletes the remote copy, clears local data and signs out', async () => {
     const { store, adapter, engine } = setup();
     await signIn(adapter, engine);
+    await aiKeyStore.setKey('sk-live-secret');
+    expect(aiKeyStore.hasKey()).toBe(true);
 
     store.set((state) => {
       state.tasks.push({
@@ -138,6 +146,8 @@ describe('syncEngine.deleteCloudData', () => {
     ]);
     expect(store.get().tasks).toHaveLength(0);
     expect(typeof store.get().clearedAt).toBe('string');
+    expect(aiKeyStore.hasKey()).toBe(false);
+    expect(adapter.cacheClears).toBe(1);
     expect(adapter.signOuts).toBe(1);
     expect(engine.getState().account).toBeNull();
     expect(engine.getState().status).toBe('signed-out');

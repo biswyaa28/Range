@@ -12,6 +12,7 @@ import { Haptics } from '@/engines/haptics';
 import { useSwipe } from '@/hooks/useSwipe';
 import { useRouteIntent } from '@/hooks/useRouteIntent';
 import { fileSaver } from '@/platform';
+import { fileSaveErrorCopy } from '@/platform/fileSave';
 import {
   noteExportName,
   noteToMarkdown,
@@ -231,8 +232,8 @@ export const NotesView: React.FC = () => {
         noteExportName(draftTitle, sel.id),
       );
       toast.showToast('Note exported');
-    } catch {
-      toast.showToast('Could not export the note');
+    } catch (error) {
+      toast.showToast(fileSaveErrorCopy(error, 'Could not export the note'));
     }
   };
 
@@ -246,8 +247,8 @@ export const NotesView: React.FC = () => {
         `notes-${todayISO()}.md`,
       );
       toast.showToast('All notes exported');
-    } catch {
-      toast.showToast('Could not export notes');
+    } catch (error) {
+      toast.showToast(fileSaveErrorCopy(error, 'Could not export notes'));
     }
   };
 

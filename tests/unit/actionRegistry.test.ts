@@ -305,6 +305,31 @@ describe('action registry', () => {
     expect(app.state().notes[0]?.deleted).toBe(true);
   });
 
+  it('refuses to append to a private note and keeps its text out of the preview', () => {
+    const app = setup();
+    app.state().notes.push({
+      id: 'private-1',
+      title: 'Therapy notes',
+      body: 'Do not show this body',
+      private: true,
+      pinned: false,
+      createdAt: '2026-04-13T10:00:00.000Z',
+      updatedAt: '2026-04-13T10:00:00.000Z',
+      deleted: false,
+      deviceId: 'test-device',
+    });
+
+    const batch = parseActionToolCalls(
+      [{ name: 'append_note', args: { id: 'private-1', body: 'AI was here' } }],
+      app.context,
+    );
+
+    expect(batch.proposals).toHaveLength(0);
+    expect(batch.rejected.join(' ')).toContain('Private notes');
+    expect(batch.rejected.join(' ')).not.toContain('Do not show this body');
+    expect(app.state().notes[0]?.body).toBe('Do not show this body');
+  });
+
   it('refuses to apply a tampered proposal', () => {
     const app = setup();
     const proposal = only(
