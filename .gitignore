@@ -14,9 +14,13 @@ node_modules/
 .hermes/
 skills-lock.json
 
-# Production build
+# Production builds and tool caches
 dist/
 dist-ssr/
+.vite/
+.firebase/
+coverage/
+*.tsbuildinfo
 *.local
 
 # Environment & secrets

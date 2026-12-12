@@ -10,7 +10,7 @@ test.describe('Habits', () => {
   test('adds a habit and checks it in from Home and Plan', async ({ page }) => {
     await page.click('[data-action="habit-add"]');
     await page.fill('#habit-name', 'Stretch');
-    await page.selectOption('select[aria-label="Habit schedule"]', 'weekdays');
+    await page.selectOption('select[aria-label="Habit schedule"]', 'daily');
     await page.click('[data-action="habit-create"]');
 
     const check = page.locator('[data-action="habit-check"]').first();

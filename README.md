@@ -1,17 +1,18 @@
 # Personal OS
 
 A local-first personal dashboard: plan the week, track tasks and deadlines,
-write notes, run focus sessions, review insights, and chat with an AI assistant.
-Data lives in the browser/app storage first; Firebase sync is optional and
-owner-only. The same Vite/React build runs on the web, macOS (Tauri) and Android
-(Capacitor).
+write notes, check your inbox, run focus sessions, review insights, and chat with
+an AI assistant. Data lives in the browser/app storage first; Firebase sync is
+optional and owner-only. The same Vite/React build runs on the web, macOS
+(Tauri) and Android (Capacitor).
 
 ## Stack
 
 - Vite, React 18, TypeScript (strict)
 - No Tailwind, UI component library, router library or state library
-- Hash routes (`#home`, `#plan`, `#tasks`, `#notes`, `#focus`, `#insights`,
-  `#settings`, plus `#deadlines` and `#prompter`)
+- Hash routes: `#home`, `#plan`, `#tasks`, `#notes`, `#focus`, `#insights`,
+  `#inbox`, `#settings`; legacy/deep-link aliases include `#today`, `#timetable`,
+  `#todo`, `#deadlines`, `#stats` and `#prompter`
 - State via `useSyncExternalStore` over the Store module
 - Optional Firebase Auth + Firestore sync (last-write-wins, tombstones)
 - Vitest for unit tests, Playwright for end-to-end tests
@@ -23,8 +24,8 @@ Requirements: Node 20+ and npm. Native shells additionally need Rust/Xcode
 (macOS) or JDK 21+/Android Studio (Android).
 
 ```sh
-git clone https://github.com/biswyaa28/personal-os.git
-cd personal-os
+git clone https://github.com/biswyaa28/Range.git
+cd Range
 npm install
 cp .env.example .env.local
 npm run dev
@@ -161,6 +162,10 @@ Full policy: [`docs/privacy-policy.md`](docs/privacy-policy.md) and the hosted
 - [`docs/OPS.md`](docs/OPS.md) — rules deploy, tombstone TTL and quota operations
 - [`docs/SYNC_TEST.md`](docs/SYNC_TEST.md) — two-device sync verification checklist
 - [`docs/ANDROID_RELEASE.md`](docs/ANDROID_RELEASE.md) — signing, R8 and Play Console
+- [`docs/ANDROID_WIDGET.md`](docs/ANDROID_WIDGET.md) — Android home-screen widget
+- [`docs/INTEGRATIONS.md`](docs/INTEGRATIONS.md) — Gmail and Classroom setup and permissions
 - [`docs/MAC_RELEASE.md`](docs/MAC_RELEASE.md) — macOS build, signing and updater
+- [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md) — performance notes and verification
+- [`docs/AUDIT_MASTER.md`](docs/AUDIT_MASTER.md) — consolidated audit notes
 - [`docs/store/README.md`](docs/store/README.md) — store listing and Data safety kit
 - [`docs/README.md`](docs/README.md) — documentation conventions
